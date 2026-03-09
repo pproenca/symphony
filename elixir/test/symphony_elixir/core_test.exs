@@ -16,6 +16,7 @@ defmodule SymphonyElixir.CoreTest do
     assert Config.linear_terminal_states() == ["Closed", "Cancelled", "Canceled", "Duplicate", "Done"]
     assert Config.linear_assignee() == nil
     assert Config.agent_max_turns() == 20
+    assert Config.prompt_context() == %{read_files: []}
 
     write_workflow_file!(Workflow.workflow_file_path(), poll_interval_ms: "invalid")
     assert Config.poll_interval_ms() == 30_000
@@ -92,6 +93,10 @@ defmodule SymphonyElixir.CoreTest do
     assert Map.get(hooks, "after_create") =~ "cd elixir && mise trust"
     assert Map.get(hooks, "after_create") =~ "mise exec -- mix deps.get"
     assert Map.get(hooks, "before_remove") =~ "cd elixir && mise exec -- mix workspace.before_remove"
+
+    context = Map.get(config, "context", %{})
+    assert is_map(context)
+    assert Map.get(context, "read_files") == ["SPEC.md"]
 
     assert String.trim(prompt) != ""
     assert is_binary(Config.workflow_prompt())
@@ -571,6 +576,33 @@ defmodule SymphonyElixir.CoreTest do
     assert prompt =~ "attempt=3"
   end
 
+  test "prompt builder renders workflow context from WORKFLOW front matter" do
+    workflow_prompt =
+      "Read first: {% for path in context.read_files %}[{{ path }}]{% endfor %} Ticket {{ issue.identifier }}"
+
+    write_workflow_file!(Workflow.workflow_file_path(),
+      prompt: workflow_prompt,
+      context_read_files: ["SPEC.md", "docs/corpus-taxonomy.md"]
+    )
+
+    issue = %Issue{
+      identifier: "S-2",
+      title: "Use spec docs",
+      description: "Read repo guidance first",
+      state: "Todo",
+      url: "https://example.org/issues/S-2",
+      labels: []
+    }
+
+    prompt = PromptBuilder.build_prompt(issue)
+
+    assert prompt =~ "Read first:"
+    assert prompt =~ "[SPEC.md]"
+    assert prompt =~ "[docs/corpus-taxonomy.md]"
+    assert prompt =~ "Ticket S-2"
+    assert Config.prompt_context() == %{read_files: ["SPEC.md", "docs/corpus-taxonomy.md"]}
+  end
+
   test "prompt builder renders issue datetime fields without crashing" do
     workflow_prompt = "Ticket {{ issue.identifier }} created={{ issue.created_at }} updated={{ issue.updated_at }}"
 
@@ -750,6 +782,8 @@ defmodule SymphonyElixir.CoreTest do
     assert prompt =~ "Title: Use rich templates for WORKFLOW.md"
     assert prompt =~ "Current status: In Progress"
     assert prompt =~ "https://example.org/issues/MT-616/use-rich-templates-for-workflowmd"
+    assert prompt =~ "Read these repository documents before planning or editing:"
+    assert prompt =~ "`SPEC.md`"
     assert prompt =~ "This is an unattended orchestration session."
     assert prompt =~ "Only stop early for a true blocker"
     assert prompt =~ "Do not include \"next steps for user\""

@@ -42,6 +42,8 @@ Symphony stops the active agent for that issue and cleans up matching workspaces
    - When creating a workflow based on this repo, note that it depends on non-standard Linear
      issue statuses: "Rework", "Human Review", and "Merging". You can customize them in
      Team Settings → Workflow in Linear.
+   - If your repo is driven by a spec or design doc, add it under `context.read_files` and make
+     the prompt tell Codex to read it before planning.
 6. Follow the instructions below to install the required runtime dependencies and start the service.
 
 ## Prerequisites
@@ -92,6 +94,9 @@ tracker:
   project_slug: "..."
 workspace:
   root: ~/code/workspaces
+context:
+  read_files:
+    - SPEC.md
 hooks:
   after_create: |
     git clone git@github.com:your-org/your-repo.git .
@@ -103,6 +108,11 @@ codex:
 ---
 
 You are working on a Linear issue {{ issue.identifier }}.
+
+Read these repository documents before planning:
+{% for path in context.read_files %}
+- `{{ path }}`
+{% endfor %}
 
 Title: {{ issue.title }} Body: {{ issue.description }}
 ```
@@ -127,6 +137,9 @@ Notes:
 - If a hook needs `mise exec` inside a freshly cloned workspace, trust the repo config and fetch
   the project dependencies in `hooks.after_create` before invoking `mise` later from other hooks.
 - `tracker.api_key` reads from `LINEAR_API_KEY` when unset or when value is `$LINEAR_API_KEY`.
+- `context.read_files` lets a repo declare authoritative files such as `SPEC.md`, design docs, or
+  architecture docs. Symphony does not execute those files directly; it still executes tracker
+  issues, so break the spec into small issues and point the prompt at the relevant documents.
 - For path values, `~` is expanded to the home directory.
 - For env-backed path values, use `$VAR`. `workspace.root` resolves `$VAR` before path handling,
   while `codex.command` stays a shell command string and any `$VAR` expansion there happens in the

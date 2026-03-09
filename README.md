@@ -34,6 +34,14 @@ help with the setup:
 > Set up Symphony for my repository based on
 > https://github.com/openai/symphony/blob/main/elixir/README.md
 
+## Specs and Design Docs
+
+Symphony executes tracker issues, not standalone specs.
+
+If your repo is driven by a spec such as `SPEC.md`, decompose that spec into narrow tracker issues
+and point the workflow prompt at the authoritative repo documents for that initiative. The Elixir
+reference implementation supports a `context.read_files` section in `WORKFLOW.md` for this pattern.
+
 ---
 
 ## License

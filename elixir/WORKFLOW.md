@@ -17,6 +17,9 @@ polling:
   interval_ms: 5000
 workspace:
   root: ~/code/symphony-workspaces
+context:
+  read_files:
+    - SPEC.md
 hooks:
   after_create: |
     git clone --depth 1 https://github.com/openai/symphony .
@@ -60,6 +63,15 @@ Description:
 {% else %}
 No description provided.
 {% endif %}
+
+Read these repository documents before planning or editing:
+{% for path in context.read_files %}
+- `{{ path }}`
+{% endfor %}
+
+Treat referenced repository documents as authoritative when they apply to the current ticket. Work
+only on the current issue's slice of the problem. If implementation changes the documented contract,
+update the referenced document in the same change.
 
 Instructions:
 

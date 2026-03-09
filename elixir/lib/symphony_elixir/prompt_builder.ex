@@ -18,6 +18,7 @@ defmodule SymphonyElixir.PromptBuilder do
     |> Solid.render!(
       %{
         "attempt" => Keyword.get(opts, :attempt),
+        "context" => Config.prompt_context() |> to_solid_map(),
         "issue" => issue |> Map.from_struct() |> to_solid_map()
       },
       @render_opts

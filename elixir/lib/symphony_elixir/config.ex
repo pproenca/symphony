@@ -78,6 +78,16 @@ defmodule SymphonyElixir.Config do
                                  root: [type: {:or, [:string, nil]}, default: @default_workspace_root]
                                ]
                              ],
+                             context: [
+                               type: :map,
+                               default: %{},
+                               keys: [
+                                 read_files: [
+                                   type: {:list, :string},
+                                   default: []
+                                 ]
+                               ]
+                             ],
                              agent: [
                                type: :map,
                                default: %{},
@@ -165,6 +175,9 @@ defmodule SymphonyElixir.Config do
           thread_sandbox: String.t(),
           turn_sandbox_policy: map()
         }
+  @type prompt_context :: %{
+          read_files: [String.t()]
+        }
   @type workspace_hooks :: %{
           after_create: String.t() | nil,
           before_run: String.t() | nil,
@@ -229,6 +242,15 @@ defmodule SymphonyElixir.Config do
     validated_workflow_options()
     |> get_in([:workspace, :root])
     |> resolve_path_value(@default_workspace_root)
+  end
+
+  @spec prompt_context() :: prompt_context()
+  def prompt_context do
+    context = get_in(validated_workflow_options(), [:context])
+
+    %{
+      read_files: Map.get(context, :read_files, [])
+    }
   end
 
   @spec workspace_hooks() :: workspace_hooks()
@@ -449,6 +471,7 @@ defmodule SymphonyElixir.Config do
       tracker: extract_tracker_options(section_map(config, "tracker")),
       polling: extract_polling_options(section_map(config, "polling")),
       workspace: extract_workspace_options(section_map(config, "workspace")),
+      context: extract_context_options(section_map(config, "context")),
       agent: extract_agent_options(section_map(config, "agent")),
       codex: extract_codex_options(section_map(config, "codex")),
       hooks: extract_hooks_options(section_map(config, "hooks")),
@@ -475,6 +498,11 @@ defmodule SymphonyElixir.Config do
   defp extract_workspace_options(section) do
     %{}
     |> put_if_present(:root, binary_value(Map.get(section, "root")))
+  end
+
+  defp extract_context_options(section) do
+    %{}
+    |> put_if_present(:read_files, csv_value(Map.get(section, "read_files")))
   end
 
   defp extract_agent_options(section) do
